@@ -1,0 +1,74 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2822
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx566\tx1133\tx1700\tx2267\tx2834\tx3401\tx3968\tx4535\tx5102\tx5669\tx6236\tx6803\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 WITH BaseScores AS (\
+    SELECT \
+        customerid,\
+        surname,\
+        geography,\
+        gender,\
+        age,\
+        creditscore,\
+        tenure,\
+        balance,\
+        numofproducts,\
+        exited,\
+        isactivemember,\
+        \
+        -- 1. RECENCY (Active Member Proxy)\
+        CASE WHEN isactivemember = 1 THEN 5 ELSE 1 END AS r_score,\
+        \
+        -- 2. FREQUENCY (Engagement Proxy)\
+        CASE\
+            WHEN numofproducts = 1 THEN 1\
+            WHEN numofproducts = 2 THEN 3\
+            WHEN numofproducts = 3 THEN 4 \
+            ELSE 5\
+        END AS f_score,\
+        \
+        -- 3a. MONETARY PART 1 (Balance Proxy)\
+        CASE\
+            WHEN balance = 0 THEN 1\
+            WHEN balance > 0 AND balance <= 50000 THEN 2\
+            WHEN balance > 50000 AND balance <= 100000 THEN 3\
+            WHEN balance > 100000 AND balance <= 150000 THEN 4 \
+            ELSE 5\
+        END AS balance_score,\
+        \
+        -- 3b. MONETARY PART 2 (Credit Risk Proxy)\
+        CASE\
+            WHEN creditscore < 580 THEN 1\
+            WHEN creditscore BETWEEN 580 AND 669 THEN 2\
+            WHEN creditscore BETWEEN 670 AND 739 THEN 3\
+            WHEN creditscore BETWEEN 740 AND 799 THEN 4 \
+            ELSE 5\
+        END AS credit_score_rank\
+        \
+    FROM bank_churn_data_train\
+) \
+\
+-- Final Output\
+SELECT \
+    customerid,\
+    surname,\
+    geography,\
+    gender,\
+    age,\
+    creditscore,\
+    tenure,\
+    balance,\
+    numofproducts,\
+    exited,\
+    isactivemember,\
+    exited,\
+    r_score,\
+    f_score,\
+    \
+    -- Blend 60% Balance + 40% Credit Score\
+    CAST(ROUND((balance_score * 0.6) + (credit_score_rank * 0.4), 0) AS INT) AS m_score\
+\
+FROM BaseScores;}
